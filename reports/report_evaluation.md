@@ -1,0 +1,92 @@
+\# 4. Evaluation \& Error Analysis
+
+
+
+\## 4.1 Evaluation Metrics \& Rationale
+
+Because CircuitCheck is a quality-assurance screening system for printed circuit boards, overall accuracy alone is not enough—a model can reach moderate accuracy while still passing defective boards into downstream assembly. Every model is evaluated on the held-out validation boards (`03, 08, 17`; 3,637 crops total, including 3,021 faulty crops) using five metrics implemented in `src/metrics.py`:
+
+
+
+1\. \*\*Overall Accuracy:\*\* Measures the fraction of all validation crops predicted with the exact right class across all 7 categories (`missing\_hole`, `mouse\_bite`, `open\_circuit`, `pass`, `short`, `spur`, `spurious\_copper`).
+
+2\. \*\*Per-Class Precision:\*\* Measures how often a predicted label for a specific class is actually correct, showing how noisy alerts are for that class.
+
+3\. \*\*Per-Class Recall:\*\* Measures what fraction of actual instances of a class the model successfully finds.
+
+4\. \*\*Per-Class F1-Score:\*\* Combines precision and recall into a single score per class so trade-offs between false alarms and missed detections are visible side by side.
+
+5\. \*\*Confusion Matrix \& Faulty-Marked-Pass Rate:\*\* The $7 \\times 7$ confusion matrix shows exact class-to-class misclassifications, while `count\_faulty\_marked\_pass()` reports both the count and percentage of truly faulty crops (`y\_true != "pass"`) wrongly predicted as `"pass"`—our primary safety-critical error mode.
+
+
+
+\## 4.2 Checkpoint 1 (Day 5) Validation Results
+
+
+
+\### Model Summary
+
+| Model | Input Setup | Val Accuracy | Faulty Marked `pass` |
+
+| :--- | :--- | ---: | :--- |
+
+| `DummyClassifier` (`most\_frequent`) | — | `0.1694` | — |
+
+| `LogisticRegression` (`max\_iter=150`) | `32x32` flattened | `0.4927` | `400 / 3,021` (`13.24%`) |
+
+| `MobileNetV2` (frozen base, 6 epochs) | `32x32` crops resized to `224x224` | `0.4427` | `514 / 3,021` (`17.01%`) |
+
+
+
+\### Per-Class Validation Metrics — `LogisticRegression` (`32x32` flattened)
+
+| Class | Precision | Recall | F1 | Support |
+
+| :--- | ---: | ---: | ---: | ---: |
+
+| `missing\_hole` | 0.7987 | 0.7663 | 0.7822 | 492 |
+
+| `mouse\_bite` | 0.3391 | 0.3333 | 0.3362 | 525 |
+
+| `open\_circuit` | 0.4407 | 0.4223 | 0.4313 | 528 |
+
+| `pass` | 0.4460 | 0.5227 | 0.4813 | 616 |
+
+| `short` | 0.5101 | 0.4990 | 0.5045 | 507 |
+
+| `spur` | 0.5637 | 0.5787 | 0.5711 | 489 |
+
+| `spurious\_copper` | 0.3759 | 0.3312 | 0.3522 | 480 |
+
+
+
+\### Per-Class Validation Metrics — `MobileNetV2` CNN (Day 4, Frozen Base)
+
+| Class | Precision | Recall | F1 | Support |
+
+| :--- | ---: | ---: | ---: | ---: |
+
+| `missing\_hole` | 0.8880 | 0.8699 | 0.8789 | 492 |
+
+| `mouse\_bite` | 0.3318 | 0.1352 | 0.1922 | 525 |
+
+| `open\_circuit` | 0.4022 | 0.2727 | 0.3251 | 528 |
+
+| `pass` | 0.4473 | 0.6753 | 0.5382 | 616 |
+
+| `short` | 0.4278 | 0.4675 | 0.4467 | 507 |
+
+| `spur` | 0.3867 | 0.1431 | 0.2090 | 489 |
+
+| `spurious\_copper` | 0.2658 | 0.5083 | 0.3491 | 480 |
+
+
+
+\## 4.3 Error Analysis \& Next Steps
+
+\- \*\*Why `MobileNetV2` trails `LogisticRegression` right now:\*\* Initial crops were extracted at `32x32` and stretched to `224x224`, which blurs fine board features and leaves `MobileNetV2` with a frozen base after only 6 epochs. `LogisticRegression` currently achieves higher overall validation accuracy (`0.4927` vs. `0.4427`) and fewer missed faults (`13.24%` vs. `17.01%`).
+
+\- \*\*Class-level confusion (`reports/confusion\_matrix\_day5.png`):\*\* `missing\_hole` is detected reliably (`0.8789` F1 on CNN), whereas fine edge/trace classes such as `mouse\_bite` (`0.1352` recall) and `spur` (`0.1431` recall) suffer heavy confusion with neighboring classes and `pass` (for example, `163` `mouse\_bite` crops predicted as `pass`, and `224` `spur` crops predicted as `spurious\_copper`).
+
+\- \*\*Validation set caveat:\*\* Validation covers only 3 boards (`03, 08, 17`), so metric estimates carry variance. Next steps test `128x128` context-preserving crops, fine-tuning with augmentation, PCA unfamiliar-image filtering, and confidence calibration.
+
