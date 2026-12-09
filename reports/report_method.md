@@ -11,3 +11,8 @@
 
 ## 3.3 Robustness & Safety Fallback Design
 - Degraded `val` and `test` copies (`glare`, `blur`, `darkness`) plus non-PCB and unfamiliar board samples are evaluated to stress-test predictions under realistic imaging shifts and route uncertain cases to manual QA inspection.
+
+## 3.4 Out-of-Distribution Rejection via PCA Reconstruction Error (Day 7)
+- **Embedding Extraction:** Using the fine-tuned Day 6 `MobileNetV2` model, we extract the 1,280-dimensional vector from the `global_avg_pool` layer (`training=False`, so augmentation is inactive).
+- **PCA Subspace Modeling (`src/pca_check.py`):** A `StandardScaler` and `PCA(n_components=50, random_state=42)` are fitted strictly on the 1,280-D embeddings of the training PCB crops (`train.csv`).
+- **Unfamiliarity Score & Threshold:** For any query image embedding $x$, we compute standardized features $z = \text{scaler}(x)$, project onto the 50 principal components, reconstruct $\hat{z} = \text{PCA}^{-1}(\text{PCA}(z))$, and score unfamiliarity via Euclidean reconstruction error $\|z - \hat{z}\|_2$. Images exceeding the 95th-percentile threshold calibrated on clean validation PCB crops (accepting ~95% of valid PCB crops) are refused before classification and routed to manual QA inspection.
