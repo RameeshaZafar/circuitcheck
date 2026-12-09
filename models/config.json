@@ -1,0 +1,17 @@
+{
+  "T": 1.0,
+  "pca_threshold": 31.0882,
+  "tau": 0.454,
+  "class_names": [
+    "missing_hole",
+    "mouse_bite",
+    "open_circuit",
+    "pass",
+    "short",
+    "spur",
+    "spurious_copper"
+  ],
+  "img_size": 128,
+  "model_input_size": 224,
+  "seed": 42
+}
