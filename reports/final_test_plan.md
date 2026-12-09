@@ -1,36 +1,21 @@
-\# Final Test Plan (Run Once)
+# Final Test Plan (Single Run)
 
+## Frozen Artifacts & Thresholds
+- `models/config.json`: `T = 1.5`, `tau = 0.500`, `pca_threshold = 31.0882`, `img_size = 128`, `model_input_size = 224`, `seed = 42`
+- `models/circuitcheck.keras` and `models/pca_refusal.joblib`
+- **Lock-in rule:** Thresholds (`T = 1.5`, `tau = 0.500`, `pca_threshold = 31.0882`) are frozen prior to running final test inference. The test evaluation runs **once** and is reported as-is with no post-hoc threshold tuning.
 
+## Selected Operating Pair Rationale
+- Selected **`T = 1.5, tau = 0.500`** over `T = 1.0, tau = 0.4540` because validation NLL improves (`1.067723` vs. `1.087814`), 10-bin validation ECE improves (`0.0349` vs. `0.0763`), and validation accuracy when answering rises from `67.32%` to `82.35%` while maintaining `45.48%` clean coverage and routing uncertain crops to manual QA.
 
-\## Frozen Configuration \& Thresholds
+## Test Subsets
+1. Clean test crops (`5,313` rows): `/content/drive/MyDrive/circuitcheck_splits_128/test.csv`
+2. Degraded test sets (`5,313` blur rows in `/content/drive/MyDrive/pcb_degraded_128/blur/test_blur.csv`, `5,313` darkness rows in `/content/drive/MyDrive/pcb_degraded_128/darkness/test_darkness.csv`, and `1,837` matched glare test images under `/content/drive/MyDrive/pcb_degraded_128/glare/images`, confirmed with Hamna)
+3. Eval half (`half == "eval"`, `25` rows: `20` `non_pcb` and `5` `unfamiliar_boards`) of `/content/drive/MyDrive/pcb_unfamiliar_ood/ood_tune_eval_split.csv`
 
-\- Config file: `models/config.json` (`T = 1.0`, `pca\_threshold = 31.0882`, `tau = 0.4540`, `class\_names` in label order, `img\_size = 128`, `model\_input\_size = 224`, `seed = 42`)
-
-\- Frozen model \& PCA artifacts: `models/circuitcheck.keras` and `models/pca\_refusal.joblib`
-
-\- Governance rule: This final test is run once after freezing `models/config.json`; thresholds are not tuned or altered after inspecting test outputs.
-
-
-
-\## Test Datasets
-
-1\. Clean held-out test crops CSV (`<INSERT\_TEST\_CSV\_PATH>`).
-
-2\. Degraded test crops: `glare`, `blur`, and `darkness` copies of the test crops (verified with Hamna prior to running).
-
-3\. Out-of-distribution (`eval` half only): held-out `eval` non-PCB images and unfamiliar board images.
-
-
-
-\## Metrics \& Outputs Recorded
-
-\- Raw predictions saved to CSV (`<INSERT\_RAW\_TEST\_PREDICTIONS\_CSV\_PATH>`) prior to metric aggregation.
-
-\- Baseline accuracy with no refusal (CNN alone) and logistic regression baseline accuracy on the same test set.
-
-\- Full-system test performance: coverage, accuracy when answering, and faulty-marked-Pass %.
-
-\- Per-class recall and confusion matrix.
-
-\- Refusal % across degraded (`glare`, `blur`, `darkness`), non-PCB (`eval`), and unfamiliar (`eval`) test subsets.
-
+## Required Metrics & Artifacts
+- Save raw predictions CSV immediately (`reports/final_test_raw_predictions.csv` / `outputs/final_test_raw_predictions.csv`)
+- CNN-alone accuracy (without refusal) and logistic regression baseline accuracy on clean test
+- Full-system test coverage, accuracy when answering, and faulty-marked-Pass %
+- Per-class recall and confusion matrix
+- Refusal % on degraded (`glare`, `blur`, `darkness`), non-PCB (`eval`), and unfamiliar (`eval`) photos

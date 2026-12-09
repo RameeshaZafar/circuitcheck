@@ -1,7 +1,7 @@
 {
-  "T": 1.0,
+  "T": 1.5,
   "pca_threshold": 31.0882,
-  "tau": 0.454,
+  "tau": 0.5,
   "class_names": [
     "missing_hole",
     "mouse_bite",
