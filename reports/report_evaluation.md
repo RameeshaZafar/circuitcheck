@@ -155,3 +155,17 @@ Because CircuitCheck is a quality-assurance screening system for printed circuit
 ## 4.4 Error Analysis & Next Steps
 - **Impact of `128x128` context crops + fine-tuning:** Moving from `32x32` to `128x128` crops and unfreezing the top ~30 layers of `MobileNetV2` at `1e-5` raised validation accuracy from `0.4427` to `0.5856` (`+0.1429`) and reduced faulty crops predicted as `pass` from `514` (`17.01%`) to `190` (`6.29%`).
 - **Remaining challenges:** `mouse_bite` (`0.2857` recall) and `spur` (`0.2761` recall) remain the hardest classes because fine edge/protrusion cues are still subtle even at `128x128`, and validation spans 3 boards (`03, 08, 17`). Next steps evaluate robustness on degraded `val`/`test` copies (`glare`, `blur`, `darkness`), PCA unfamiliar-image detection, and confidence calibration.
+
+## 4.5 Day 7 Out-of-Distribution (PCA) Refusal Evaluation
+Using StandardScaler + PCA(n_components=50) fitted strictly on training 1,280-D embeddings and calibrated at the 95th percentile of clean validation reconstruction error (threshold = 31.0882):
+
+| Evaluation Subset | Refused | Total | Refusal Rate |
+| :--- | ---: | ---: | ---: |
+| Clean Val PCB (expected ~5% false refusal) | 182 | 3,637 | 5.00% |
+| Non-PCB Photos (eval half, target $\ge 80\%$) | 20 | 20 | 100.00% |
+| Unfamiliar Boards (eval half) | 5 | 5 | 100.00% |
+| Degraded Val — Glare | 525 | 3,637 | 14.43% |
+| Degraded Val — Blur | 3,033 | 3,637 | 83.39% |
+| Degraded Val — Darkness | 1,012 | 3,637 | 27.83% |
+
+- *Key Takeaway (reports/pca_scores_hist_day7.png):* All held-out non-PCB photos (100%) and unfamiliar board crops (100%) fall above the 31.09 reconstruction-error threshold and are refused prior to defect classification[cite: 9]. Heavy blur also triggers high refusal (83.39%), protecting downstream QA from out-of-focus captures.
