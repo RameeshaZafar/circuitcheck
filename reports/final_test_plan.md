@@ -4,33 +4,33 @@
 
 \## Frozen Configuration \& Thresholds
 
-\- Config file: models/config.json (T = 1.0, pca\_threshold = 31.0882, tau = 0.4540, img\_size = 128, seed = 42)
+\- Config file: `models/config.json` (`T = 1.0`, `pca\_threshold = 31.0882`, `tau = 0.4540`, `class\_names` in label order, `img\_size = 128`, `model\_input\_size = 224`, `seed = 42`)
 
-\- Model \& PCA artifacts: models/circuitcheck.keras, models/pca\_refusal.joblib
+\- Frozen model \& PCA artifacts: `models/circuitcheck.keras` and `models/pca\_refusal.joblib`
 
-\- Rule: Thresholds are frozen prior to running test evaluation and will not be modified after viewing results.
+\- Governance rule: This final test is run once after freezing `models/config.json`; thresholds are not tuned or altered after inspecting test outputs.
 
 
 
 \## Test Datasets
 
-1\. Clean test crops CSV (held-out test split).
+1\. Clean held-out test crops CSV (`<INSERT\_TEST\_CSV\_PATH>`).
 
-2\. Degraded test crops: glare, blur, and darkness copies of the test split (confirmed with Hamna).
+2\. Degraded test crops: `glare`, `blur`, and `darkness` copies of the test crops (verified with Hamna prior to running).
 
-3\. Out-of-distribution (eval half only): non-PCB photos and unfamiliar board photos (ood\_tune\_eval\_split.csv where half == "eval").
+3\. Out-of-distribution (`eval` half only): held-out `eval` non-PCB images and unfamiliar board images.
 
 
 
-\## Required Metrics \& Outputs
+\## Metrics \& Outputs Recorded
 
-\- Raw predictions saved to CSV immediately upon running predict.
+\- Raw predictions saved to CSV (`<INSERT\_RAW\_TEST\_PREDICTIONS\_CSV\_PATH>`) prior to metric aggregation.
 
-\- Baseline accuracy with no refusal (CNN alone) and logistic regression baseline on the same test set.
+\- Baseline accuracy with no refusal (CNN alone) and logistic regression baseline accuracy on the same test set.
 
-\- Full-system test metrics: coverage, accuracy when answering, and faulty-marked-Pass %.
+\- Full-system test performance: coverage, accuracy when answering, and faulty-marked-Pass %.
 
 \- Per-class recall and confusion matrix.
 
-\- Refusal % on degraded (glare, blur, darkness), non-PCB (eval), and unfamiliar (eval) photos.
+\- Refusal % across degraded (`glare`, `blur`, `darkness`), non-PCB (`eval`), and unfamiliar (`eval`) test subsets.
 
