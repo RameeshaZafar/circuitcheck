@@ -169,3 +169,15 @@ Using StandardScaler + PCA(n_components=50) fitted strictly on training 1,280-D 
 | Degraded Val — Darkness | 1,012 | 3,637 | 27.83% |
 
 - *Key Takeaway (reports/pca_scores_hist_day7.png):* All held-out non-PCB photos (100%) and unfamiliar board crops (100%) fall above the 31.09 reconstruction-error threshold and are refused prior to defect classification[cite: 9]. Heavy blur also triggers high refusal (83.39%), protecting downstream QA from out-of-focus captures.
+
+## 4.6 Confidence Calibration & Combined Refusal Ablation (Day 8)
+- **Expected Calibration Error (10 bins):** `0.0763` before temperature scaling and `0.0763` after temperature scaling ($T = 1.0000$), with reliability and accuracy-vs.-coverage curves saved in `reports/calibration_and_coverage_day8.png` and calibrated confidence threshold $\tau = 0.4540$ selected on clean validation ($\ge 70\%$ coverage target).
+
+| Policy | Clean Coverage % | Acc When Answering % | Faulty Marked Pass % | Degraded Refusal % | Non-PCB Refusal % | Unfamiliar Board Refusal % |
+| :--- | ---: | ---: | :--- | ---: | ---: | ---: |
+| 1. Baseline (No refusal) | `100.00` | `58.56` | `190/3021 (6.29%)` | `0.00` | `0.0` | `0.0` |
+| 2. PCA only (`score <= 31.0882`) | `95.00` | `57.51` | `179/3021 (5.93%)` | `41.88` | `100.0` | `100.0` |
+| 3. Confidence only (`conf >= 0.4540`) | `74.62` | `68.35` | `109/3021 (3.61%)` | `28.96` | `20.0` | `40.0` |
+| 4. Both (PCA + Confidence) | `70.17` | `67.32` | `100/3021 (3.31%)` | `60.24` | `100.0` | `100.0` |
+
+- **Takeaway:** Confidence-only thresholding reaches `68.35%` accuracy when answering but misses `80.0%` of non-PCB photos and `60.0%` of unfamiliar boards; PCA-only catches `100.0%` of non-PCB and unfamiliar boards but leaves more ambiguous faulty crops (`5.93%` faulty-marked-Pass). Combining both gates achieves `100.0%` non-PCB and unfamiliar-board refusal, `60.24%` degraded refusal, `67.32%` accuracy when answering at `70.17%` coverage, and reduces faulty-marked-Pass to `3.31%` (`100/3021`).
