@@ -1,31 +1,21 @@
-# Methodology, Calibration, Refusal Policy, and Deployment
+# CircuitCheck Method, Calibration, Refusal Policy & Deployment
 
-## 1. Introduction & Problem Scope
-CircuitCheck assists quality assurance inspection on close-up printed circuit board (PCB) crops by classifying surface defects or `pass` while refusing unfamiliar, degraded, or low-confidence inputs so uncertain cases route to a human QA technician.
+## 1. Introduction
+CircuitCheck is a close-up printed circuit board (PCB) optical inspection prototype designed to classify close-up crops across six defect types (`missing_hole`, `mouse_bite`, `open_circuit`, `short`, `spur`, `spurious_copper`) and `pass` while refusing unfamiliar, degraded, or low-confidence inputs and routing them to a manual QA bench.
 
-## 2. Model & Training Pipeline
-### 2.1 Transfer Learning Backbone & Augmentation
-- **Backbone:** `MobileNetV2` initialized with `imagenet` weights (`include_top=False`), paired with `GlobalAveragePooling2D`, `Dropout(0.2)`, and a 7-class `softmax` output head (`missing_hole`, `mouse_bite`, `open_circuit`, `short`, `spur`, `spurious_copper`, and `pass`).
-- **Resolution & Scaling:** Crops are standardized at `128x128` to preserve defect context and resized to `224x224` before `Rescaling(scale=1.0 / 127.5, offset=-1.0)`.
-- **Training-Only Augmentation:** `RandomFlip("horizontal_and_vertical")` and `RandomRotation(0.05)` are placed inside the model graph so they only transform images during training (`training=True`) and never alter validation or test inputs.
+## 2. Single-Pass Inference (`src/predict.py`)
+- Validates file size (`<= 10 MB`) and image dimensions (`32x32` to `4096x4096` px), standardizes crop scale to `128x128` (`img_size = 128`), and resizes to `224x224` (`model_input_size = 224`) for `MobileNetV2` (`models/circuitcheck.keras`).
+- Extracts both 1,280-D feature embeddings and class probabilities in a single forward pass using a dual-output Keras graph (`[global_avg_pool.output, model.output]`).
 
-### 2.2 Two-Stage Training & Fine-Tuning
-- **Stage 1 (Head Warmup):** The `MobileNetV2` base is frozen (`base_model.trainable = False`) for 5 epochs with `Adam(learning_rate=1e-3)` so the new classification head adapts without distorting pretrained features.
-- **Stage 2 (Top-Layer Fine-Tuning):** `base_model.trainable = True` with all layers except the last ~30 layers kept frozen, recompiled with a low learning rate `Adam(learning_rate=1e-5)` for 5–10 epochs to refine PCB-specific features gently without catastrophic forgetting.
-
-### 2.3 Single-Pass Inference (`src/predict.py`)
-- Input images are validated (`32x32` to `4096x4096` px, `< 10 MB`), standardized to `128x128`, and resized to `224x224` for `models/circuitcheck.keras`.
-- A dual-output Keras graph (`[global_avg_pool.output, model.output]`) computes both the 1,280-D feature vector (`training=False`, augmentation inactive) and class probabilities in a single forward pass.
-
-## 3. Temperature Scaling (`src/calibration.py`)
-- Scalar temperature `T` was evaluated on clean validation predictions only.
-- On clean validation, `T = 1.0000` yielded `ECE = 0.0763` (unchanged from `0.0763` before scaling); temperature scaling did not improve calibration.
+## 3. Temperature Calibration (`src/calibration.py`)
+- Temperature `T` was evaluated on clean validation probabilities across `[0.5, 0.8, 1.0, 1.5, 2.0]`.
+- `T = 1.5` achieved the lowest validation NLL (`1.067723` vs. `1.087814` at `T = 1.0`) and lowest 10-bin validation ECE (`0.0349` vs. `0.0763` at `T = 1.0`), replacing the earlier `T = 1.0000` value where optimizer stopping had left ECE unchanged.
 
 ## 4. Two-Stage Refusal Rule (`src/refusal.py` & `models/config.json`)
-- **Stage 1 (PCA Unfamiliarity — `src/pca_check.py`):** `StandardScaler` and `PCA(n_components=50, random_state=42)` are fitted strictly on 1,280-D training crop embeddings (`train.csv`). For query embedding $x$, standardized features $z = \text{scaler}(x)$ are projected and reconstructed as $\hat{z} = \text{PCA}^{-1}(\text{PCA}(z))$ with Euclidean reconstruction error $\|z - \hat{z}\|_2$. Inputs with `pca_score > 31.0882` (95th percentile on clean validation) are refused before classification and routed to manual QA.
-- **Stage 2 (Calibrated Confidence):** Inputs passing Stage 1 with maximum calibrated class probability `< 0.4540` (tuned on validation to maximize accuracy when answering while keeping clean coverage `>= 70%`) are also refused and sent to manual QA.
+- **Stage 1 (PCA Unfamiliarity Gate):** Computes reconstruction error after `StandardScaler` + `PCA(n_components=50, random_state=42)` (fitted on training features only) and refuses when `pca_score > 31.0882` (95th percentile on clean validation).
+- **Stage 2 (Confidence Gate):** Applies temperature scaling with `T = 1.5` and refuses when top calibrated probability `< 0.5` (`tau = 0.500`, selected on validation for `82.35%` accuracy when answering at `45.48%` clean coverage).
 
-## 5. Robustness Testing & Deployment (`app/app.py`, `.streamlit/config.toml`, `requirements.txt`)
-- Degraded `val` and `test` copies (`glare`, `blur`, `darkness`) plus non-PCB and unfamiliar board samples are evaluated to stress-test predictions under realistic imaging shifts.
-- `app/app.py` loads frozen artifacts once via `@st.cache_resource` (no startup retraining) and resolves paths relative to the repository root.
-- `requirements.txt` uses `tensorflow-cpu` to stay comfortably within Streamlit Community Cloud's ~1 GB memory limit.
+## 5. Deployment (`app/app.py`, `.streamlit/config.toml`, `requirements.txt`)
+- Loads frozen artifacts once at startup via `@st.cache_resource` without retraining.
+- Resolves paths relative to `Path(__file__).resolve()` and adds `src` to `sys.path` so execution works cleanly from the repository root.
+- Uses `tensorflow-cpu==2.21.0` in `requirements.txt` to stay within Streamlit Community Cloud's ~1 GB memory limit, paired with a light industrial theme in `.streamlit/config.toml` and `time.perf_counter()` response-time reporting.
