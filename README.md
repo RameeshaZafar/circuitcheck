@@ -142,4 +142,4 @@ A synthetic AI-generated PCB image measuring `1024 × 1024` pixels was used stri
 
 - **Rameesha Zafar** — Team Lead
 - **Hudda Farooq** — `Hudafarooq233`
-- **Hamna Shehzad** — `Mohsin Shehzad`
+- **Hamna Shehzad** — `Hamna-Shehzad`

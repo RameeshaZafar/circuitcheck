@@ -28,4 +28,4 @@
 - **Missing labels / corrupted rows:** 0 missing labels; all bounding-box annotations parsed cleanly with matching image files.
 - **Known limitation (Day 3 crops):** Initial crops were saved at small resolution (`32x32`), which blurs fine trace details when upscaled to `224x224` for MobileNetV2. A `128x128` context-preserving crop set is being generated next.
 - **Licence status:** Listed as `"Unknown"` on the public mirror; restricted strictly to academic coursework use only, with raw/cropped images stored on private Google Drive (excluded from GitHub).
-- **Instructor approval:** Written approval obtained from course instructor Dr. Ahmad Mustafa for dataset academic use and the 3-member team (Rameesha Zafar, Hudda Farooq, Hamna Shehzad).
+- **Instructor approval:** Verbal approval obtained from course instructor Dr. Ahmad Mustafa for dataset academic use and the 3-member team (Rameesha Zafar, Hudda Farooq, Hamna Shehzad).

@@ -12,5 +12,5 @@
 
 | 2026-12-09 to 2026-12-10 | Hudafarooq233 | AI evaluation \& error-analysis assistant | Assisted with structuring single-run final test metric calculations, `reports/final\_test\_plan.md`, `reports/report\_evaluation.md`, and `reports/error\_analysis.md` from raw test outputs. | Executed once against frozen `models/config.json` with zero post-hoc threshold tuning; all reported metrics (`21,438` rows) come directly from the single test run. |
 
-| 2026-12-09 to 2026-12-10 | Hamna Shehzad | AI documentation \& QA reporting assistant | Assisted with organizing `reports/user\_testing.md` (3 outside testers on live app only) and `reports/responsible\_ai.md` (data scope gaps, harm asymmetry, safeguards, and per-class test recall). | Reviewed for factual accuracy against outside-tester observations (no notebooks shown) and Hudda's final test recall table. |
+| 2026-12-09 to 2026-12-10 | Hamna-Shehzad | AI documentation \& QA reporting assistant | Assisted with organizing `reports/user\_testing.md` (3 outside testers on live app only) and `reports/responsible\_ai.md` (data scope gaps, harm asymmetry, safeguards, and per-class test recall). | Reviewed for factual accuracy against outside-tester observations (no notebooks shown) and Hudda's final test recall table. |
 
